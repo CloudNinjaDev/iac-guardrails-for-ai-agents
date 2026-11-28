@@ -27,6 +27,8 @@ The CI in this repo proves the gate works: [`examples/bad`](examples/bad) (publi
 curl -fsSL https://raw.githubusercontent.com/CloudNinjaDev/iac-guardrails-for-ai-agents/main/AGENTS.md >> AGENTS.md
 ```
 
+The rules expect the scanner to be cloned at `.guardrails/` (step 3).
+
 **2. Gate PRs (any repo)**
 
 ```yaml
@@ -54,7 +56,14 @@ Requires `terraform`, `tflint`, `checkov`, `trivy` (`brew install terraform tfli
 
 **4. Block live-infra commands in Claude Code**
 
-Merge [`hooks/claude-settings.json`](hooks/claude-settings.json) into your project's `.claude/settings.json`; it assumes the clone from step 3. Blocked commands return exit code 2, and the agent is told to run the guardrails and `plan` instead.
+Commit the hook into your repo, so it works for every teammate even without the `.guardrails` clone:
+
+```bash
+mkdir -p .claude/hooks
+cp .guardrails/hooks/block-dangerous-iac.py .claude/hooks/
+```
+
+Then merge [`hooks/claude-settings.json`](hooks/claude-settings.json) into `.claude/settings.json`. Blocked commands exit with code 2, and the agent is told to run the guardrails and `plan` instead.
 
 **5. (Optional) pre-commit**
 
@@ -68,7 +77,7 @@ Running `scripts/guardrail.sh examples/bad` reports 15 checkov failures and 8 HI
 
 - S3 bucket with public access block disabled
 - Security group allowing SSH from `0.0.0.0/0`
-- RDS instance publicly accessible, unencrypted, with no deletion protection, logging or backups policy
+- RDS instance publicly accessible and unencrypted, with no deletion protection, IAM auth or log exports
 - Hardcoded database password
 
 Every suppression in `examples/good` carries an inline justification. Agents are told to follow the same rule.

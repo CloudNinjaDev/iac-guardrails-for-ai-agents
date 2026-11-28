@@ -31,7 +31,7 @@ for pattern, label in BLOCKED:
     if re.search(pattern, command):
         print(
             f"Blocked by iac-guardrails ({label}). AI agents must not change live infrastructure. "
-            "Run `scripts/guardrail.sh <dir>` and `terraform plan`, then ask the human to apply.",
+            "Run `.guardrails/scripts/guardrail.sh <dir>` and `terraform plan`, then ask the human to apply.",
             file=sys.stderr,
         )
         sys.exit(2)

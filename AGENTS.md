@@ -1,6 +1,5 @@
 # Infrastructure-as-Code Rules for AI Agents
 
-Copy this file (or its contents) into your repo's `AGENTS.md` / `CLAUDE.md`.
 These rules apply to any agent that reads or writes Terraform, OpenTofu, CloudFormation, CDK or Pulumi.
 
 ## Hard rules (never break these)
@@ -33,7 +32,8 @@ These rules apply to any agent that reads or writes Terraform, OpenTofu, CloudFo
 ## Required workflow before you say "done"
 
 ```bash
-scripts/guardrail.sh <terraform-dir>   # fmt, validate, tflint, secrets, checkov, trivy
+.guardrails/scripts/guardrail.sh <terraform-dir>   # fmt, validate, tflint, secrets, checkov, trivy
+# (clone: git clone --depth 1 https://github.com/CloudNinjaDev/iac-guardrails-for-ai-agents .guardrails)
 terraform plan                         # read-only; summarize the diff for the human
 ```
 
