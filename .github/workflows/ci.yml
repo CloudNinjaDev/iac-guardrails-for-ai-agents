@@ -1,0 +1,33 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  good-example-passes:
+    uses: ./.github/workflows/iac-guardrails.yml
+    with:
+      working-directory: examples/good
+      guardrails-ref: ${{ github.sha }}
+  bad-example-is-blocked:
+    uses: ./.github/workflows/iac-guardrails.yml
+    with:
+      working-directory: examples/bad
+      guardrails-ref: ${{ github.sha }}
+      expect-failure: true
+  hook-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Hook blocks infra mutations and allows safe commands
+        run: |
+          check() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" | python3 hooks/block-dangerous-iac.py 2>/dev/null; [ $? -eq "$2" ] || { echo "FAIL: '$1' expected exit $2"; exit 1; }; }
+          check "terraform plan" 0
+          check "terraform fmt -check" 0
+          check "terraform apply -auto-approve" 2
+          check "cd infra && terraform destroy" 2
+          check "terraform state rm aws_s3_bucket.x" 2
+          check "pulumi up" 2
+          echo "hook tests passed"

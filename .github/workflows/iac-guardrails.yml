@@ -1,0 +1,65 @@
+# Reusable workflow. Call it from any repo:
+#
+#   jobs:
+#     guardrails:
+#       uses: CloudNinjaDev/iac-guardrails-for-ai-agents/.github/workflows/iac-guardrails.yml@main
+#       with:
+#         working-directory: infra
+name: iac-guardrails
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Terraform directory to scan
+        type: string
+        required: true
+      guardrails-ref:
+        description: Git ref of iac-guardrails-for-ai-agents to use for configs
+        type: string
+        default: main
+      expect-failure:
+        description: Invert the result (used to prove the guardrails catch bad code)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  TRIVY_VERSION: v0.76.2
+  CHECKOV_VERSION: 3.4.11
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch guardrail configs
+        uses: actions/checkout@v7
+        with:
+          repository: CloudNinjaDev/iac-guardrails-for-ai-agents
+          ref: ${{ inputs.guardrails-ref }}
+          path: .guardrails
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install checkov + trivy
+        run: |
+          pip install --quiet "checkov==${CHECKOV_VERSION}"
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_VERSION}/contrib/install.sh \
+            | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
+          tflint --init --config .guardrails/.tflint.hcl
+      - name: Run guardrails
+        env:
+          DIR: ${{ inputs.working-directory }}
+          EXPECT_FAILURE: ${{ inputs.expect-failure }}
+        run: |
+          set +e
+          .guardrails/scripts/guardrail.sh "$DIR"
+          rc=$?
+          if [ "$EXPECT_FAILURE" = "true" ]; then
+            [ $rc -ne 0 ] && { echo "OK: guardrails caught insecure code"; exit 0; }
+            echo "ERROR: insecure example passed the guardrails"; exit 1
+          fi
+          exit $rc

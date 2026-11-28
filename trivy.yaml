@@ -1,0 +1,8 @@
+# trivy config scan settings
+severity:
+  - HIGH
+  - CRITICAL
+misconfiguration:
+  scanners:
+    - terraform
+exit-code: 1

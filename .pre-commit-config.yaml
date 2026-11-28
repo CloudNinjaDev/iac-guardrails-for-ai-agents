@@ -1,0 +1,12 @@
+# Copy into your repo root, then: pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_validate
+      - id: terraform_tflint
+      - id: terraform_checkov
+        args: ["--args=--quiet --compact"]
+      - id: terraform_trivy
+        args: ["--args=--severity=HIGH,CRITICAL"]

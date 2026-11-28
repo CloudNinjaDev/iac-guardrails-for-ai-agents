@@ -1,0 +1,7 @@
+# Checkov config used by scripts/guardrail.sh and CI.
+compact: true
+quiet: true
+framework:
+  - terraform
+  - github_actions
+  - secrets
