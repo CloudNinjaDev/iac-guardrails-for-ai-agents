@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Hook blocks infra mutations and allows safe commands
         run: |
-          check() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" | python3 hooks/block-dangerous-iac.py 2>/dev/null; [ $? -eq "$2" ] || { echo "FAIL: '$1' expected exit $2"; exit 1; }; }
+          check() { rc=0; printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" | python3 hooks/block-dangerous-iac.py 2>/dev/null || rc=$?; [ "$rc" -eq "$2" ] || { echo "FAIL: '$1' expected exit $2, got $rc"; exit 1; }; }
           check "terraform plan" 0
           check "terraform fmt -check" 0
           check "terraform apply -auto-approve" 2
